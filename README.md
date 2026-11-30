@@ -1,6 +1,6 @@
 # ShopMVC
 
-ShopMVC is a full-stack e-commerce sample built with ASP.NET Core MVC on .NET 10. It combines a public product catalogue with a persistent per-user shopping cart, a checkout flow that captures shipment and payment details, order history and details, and an admin area for managing products. Authentication and role-based authorization use ASP.NET Core Identity, while EF Core and SQL Server persist the domain model behind a repository and unit-of-work layer. The domain itself owns its invariants: stock limits, payment rules, order status transitions, and optimistic concurrency are enforced in the model rather than only in controllers.
+ShopMVC is a full-stack e-commerce sample built with ASP.NET Core MVC on .NET 11. It combines a public product catalogue with a persistent per-user shopping cart, a checkout flow that captures shipment and payment details, order history and details, and an admin area for managing products. Authentication and role-based authorization use ASP.NET Core Identity, while EF Core and SQL Server persist the domain model behind a repository and unit-of-work layer. The domain itself owns its invariants: stock limits, payment rules, order status transitions, and optimistic concurrency are enforced in the model rather than only in controllers.
 
 ## Features
 
@@ -74,9 +74,9 @@ erDiagram
 
 | Area | Technology |
 | --- | --- |
-| Runtime | .NET 10 (SDK pinned in `global.json`) |
+| Runtime | .NET 11 (SDK pinned in `global.json`) |
 | Web framework | ASP.NET Core MVC, Razor views, Bootstrap |
-| Data access | EF Core 10, SQL Server, code-first migrations |
+| Data access | EF Core 11, SQL Server, code-first migrations |
 | Authentication | ASP.NET Core Identity with `Admin` and `Member` roles |
 | Dependency injection | Built-in DI container + Scrutor for service decoration |
 | Unit tests | xUnit (63 tests) + coverlet coverage |
@@ -90,7 +90,7 @@ Run the commands below from the repository root.
 
 ### Prerequisites
 
-- [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0) — the repository pins SDK `10.0.404` with `rollForward: latestFeature`.
+- [.NET 11 SDK](https://dotnet.microsoft.com/download/dotnet/11.0) — the repository pins SDK `11.0.100` with `rollForward: latestFeature`.
 - SQL Server — LocalDB, SQL Server Express, or a SQL Server container. The checked-in development connection string targets `localhost\SQLEXPRESS`.
 - Optional: the `dotnet-ef` tool for applying migrations manually.
 - Optional: Node.js 20+ for the Playwright visual tests.
@@ -237,7 +237,7 @@ ShopMVC/
 ├── ShopMVC.VisualTests/       # Playwright screenshots + axe audits
 ├── .github/workflows/         # CI, CodeQL
 ├── .github/dependabot.yml
-├── Dockerfile                 # Multi-stage .NET 10 image
+├── Dockerfile                 # Multi-stage .NET 11 image
 ├── docker-compose.yml         # App + SQL Server
 ├── .env.example               # Local compose configuration template
 ├── .editorconfig

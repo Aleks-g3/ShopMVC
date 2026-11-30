@@ -4,7 +4,7 @@ Playwright-based visual and accessibility checks for the main user journeys.
 
 ## Prerequisites
 
-- .NET 10 SDK
+- .NET 11 SDK
 - Node.js 20+
 - SQL Server with the Development database available
 - Running application (`dotnet run --project ShopMVC --urls http://localhost:5069`)
