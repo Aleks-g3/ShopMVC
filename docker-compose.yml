@@ -1,0 +1,32 @@
+services:
+  db:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    environment:
+      ACCEPT_EULA: "Y"
+      MSSQL_SA_PASSWORD: "${MSSQL_SA_PASSWORD:?Set MSSQL_SA_PASSWORD in .env}"
+    ports:
+      - "14333:1433"
+    volumes:
+      - mssql-data:/var/opt/mssql
+    healthcheck:
+      test: ["CMD-SHELL", "bash -c '</dev/tcp/localhost/1433'"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 20s
+
+  app:
+    build: .
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development
+      ConnectionStrings__DefaultConnection: "Server=db,1433;Database=Shop;User Id=sa;Password=${MSSQL_SA_PASSWORD:?};TrustServerCertificate=True"
+      SeedAdmin__Email: "${SEED_ADMIN_EMAIL:?Set SEED_ADMIN_EMAIL in .env}"
+      SeedAdmin__Password: "${SEED_ADMIN_PASSWORD:?Set SEED_ADMIN_PASSWORD in .env}"
+    ports:
+      - "5069:8080"
+    depends_on:
+      db:
+        condition: service_healthy
+
+volumes:
+  mssql-data:

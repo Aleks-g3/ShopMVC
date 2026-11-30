@@ -11,3 +11,7 @@ node_modules/
 ShopMVC.VisualTests/visual-artifacts/
 ShopMVC.VisualTests/visual-report/
 ShopMVC.VisualTests/test-results/
+
+# Local secrets and test artefacts
+.env
+TestResults/

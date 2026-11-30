@@ -1,0 +1,9 @@
+**/bin
+**/obj
+.git
+.gitignore
+.github
+TestResults
+ShopMVC.VisualTests
+**/node_modules
+*.user
