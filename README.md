@@ -11,7 +11,23 @@ ShopMVC is a full-stack e-commerce sample built with ASP.NET Core MVC on .NET 10
 - **Admin product management** — create, edit, and delete products with server-side validation, duplicate-name checks, image URL validation, and optimistic concurrency protection.
 - **Identity and roles** — registration, login, logout, and the `Admin` / `Member` roles. Admin pages are protected with `[Authorize(Roles = "Admin")]`.
 - **Domain-driven validation** — meaningful domain exceptions such as `InsufficientStockException`, `PaymentMethodNotAllowedException`, and `ConcurrencyConflictException` are surfaced to users as validation messages.
-- **Automated tests** — 58 xUnit unit tests plus a Playwright suite for screenshots, responsive layout checks, and axe-core accessibility audits.
+- **Automated tests** — 63 xUnit unit tests plus a Playwright suite for screenshots, responsive layout checks, and axe-core accessibility audits.
+
+## Screens
+
+![Storefront](docs/screenshots/home.webp)
+
+| Product | Cart |
+| --- | --- |
+| ![Product details](docs/screenshots/product.webp) | ![Cart](docs/screenshots/cart.webp) |
+
+| Checkout | Order |
+| --- | --- |
+| ![Checkout](docs/screenshots/checkout.webp) | ![Order details](docs/screenshots/order.webp) |
+
+| Mobile storefront |
+| --- |
+| ![Mobile home](docs/screenshots/home-mobile.webp) |
 
 ## Architecture
 
@@ -40,6 +56,20 @@ Design patterns and techniques used:
 - **Rich domain model** — entities expose behaviour (`AddProduct`, `Checkout`, `PlaceOrder`, `DecreaseAvailableQuantity`) and keep setters private, so invalid states are hard to construct.
 - **DTOs and view models** — form binding and display concerns stay outside the domain entities.
 
+### Database schema
+
+```mermaid
+erDiagram
+    AspNetUsers ||--o| Cart : owns
+    AspNetUsers ||--o{ Order : places
+    Cart ||--o{ CartProduct : contains
+    Product ||--o{ CartProduct : "added to"
+    Order ||--|{ OrderLine : has
+    Order ||--|| Shipment : "ships with"
+```
+
+`CheckoutCart` is a transient domain object that turns a `Cart` into an `Order`; `Payment` is stored as an enum via a value converter, not a separate table.
+
 ## Tech stack
 
 | Area | Technology |
@@ -49,9 +79,10 @@ Design patterns and techniques used:
 | Data access | EF Core 10, SQL Server, code-first migrations |
 | Authentication | ASP.NET Core Identity with `Admin` and `Member` roles |
 | Dependency injection | Built-in DI container + Scrutor for service decoration |
-| Unit tests | xUnit (58 tests) |
+| Unit tests | xUnit (63 tests) + coverlet coverage |
 | UI / visual tests | Playwright with axe-core accessibility checks |
-| CI | GitHub Actions (restore, Release build, unit tests) |
+| CI | GitHub Actions: restore, Release build, tests + coverage, CodeQL |
+| Dependencies | Dependabot (NuGet, npm, GitHub Actions) |
 
 ## Getting started
 
@@ -113,6 +144,17 @@ dotnet run --project ShopMVC
 
 The `http` launch profile listens on <http://localhost:5069>. Sign in with the seeded admin account, or register a normal user, then browse the catalogue. Admin product management is available from the navigation menu once signed in as an admin.
 
+### 5. Run with Docker
+
+The repository ships a `Dockerfile` and `docker-compose.yml` that start the app and SQL Server together:
+
+```bash
+cp .env.example .env        # then set your own passwords
+docker compose up --build
+```
+
+Open <http://localhost:5069>. The database is created by the development initializer on first start and the admin account is seeded from `SEED_ADMIN_EMAIL` / `SEED_ADMIN_PASSWORD`. SQL Server is exposed on `localhost:14333` for inspection; its data lives in the `mssql-data` volume. `docker compose config` validates the file without starting anything.
+
 ## Testing
 
 ### Unit tests
@@ -121,7 +163,15 @@ The `http` launch profile listens on <http://localhost:5069>. Sign in with the s
 dotnet test ShopMVC.Tests/ShopMVC.Tests.csproj
 ```
 
-The suite contains **58 tests** covering the product, cart, checkout, order, payment, and shipment domain rules. It is self-contained and does not require SQL Server.
+The suite contains **63 tests** covering the product, cart, checkout, order, payment, and shipment domain rules, plus regression tests for product form binding and image URL persistence. It is self-contained and does not require SQL Server.
+
+#### Code coverage
+
+```bash
+dotnet test ShopMVC.Tests/ShopMVC.Tests.csproj --collect:"XPlat Code Coverage"
+```
+
+CI uploads the Cobertura report as a `coverage` artifact on every run. The report includes EF migrations and generated model snapshots, so use the per-class breakdown rather than the headline number when judging domain coverage.
 
 ### Playwright visual and accessibility tests
 
@@ -153,7 +203,9 @@ Configuration lives in `ShopMVC.VisualTests/playwright.config.js`. The base URL 
 
 ### Continuous integration
 
-`.github/workflows/ci.yml` runs on every push and pull request. It restores the solution, builds it in Release, and runs the xUnit tests on `ubuntu-latest`. The workflow deliberately excludes the Playwright suite, which needs a running application, SQL Server, and seeded admin credentials; that suite remains a local/manual check.
+`.github/workflows/ci.yml` runs on every push and pull request. It restores the solution, builds it in Release, runs the xUnit tests, collects coverage, and uploads the Cobertura report as an artifact. `.github/workflows/codeql.yml` runs CodeQL for C# and JavaScript/TypeScript on pushes, pull requests, and a weekly schedule. Dependabot keeps NuGet, npm, and GitHub Actions current.
+
+The Playwright suite is not part of CI because it needs a running application, SQL Server, and seeded admin credentials; it remains a local/manual check. The Docker setup makes a full end-to-end run reproducible locally.
 
 ## Project structure
 
@@ -181,13 +233,26 @@ ShopMVC/
 │   ├── appsettings.json
 │   ├── appsettings.Development.json
 │   └── Program.cs             # DI, Identity, EF Core, decorators, startup
-├── ShopMVC.Tests/             # 58 xUnit unit tests
+├── ShopMVC.Tests/             # 63 xUnit unit tests
 ├── ShopMVC.VisualTests/       # Playwright screenshots + axe audits
-├── .github/workflows/ci.yml   # Restore, Release build, unit tests
+├── .github/workflows/         # CI, CodeQL
+├── .github/dependabot.yml
+├── Dockerfile                 # Multi-stage .NET 10 image
+├── docker-compose.yml         # App + SQL Server
+├── .env.example               # Local compose configuration template
 ├── .editorconfig
 ├── global.json
 └── ShopMVC.sln
 ```
+
+## Architecture decisions
+
+- **Server-rendered MVC instead of an SPA** — the shop is form-heavy (cart, checkout, admin CRUD); Razor views keep validation and redirects on the server and avoid a second application to deploy.
+- **Repository + Unit of Work over raw `DbContext` in controllers** — controllers depend on services, services depend on `IUnitOfWork`; the EF Core dependency stays in the data layer and transaction boundaries are explicit.
+- **Decorators for cross-cutting logging** — Scrutor wraps `IProductService`/`ICartService`, so logging is added without touching business logic.
+- **Domain exceptions instead of boolean returns** — invalid stock, payment, shipment, and concurrency states have named exception types that controllers translate into `ModelState` errors or redirects.
+- **Optimistic concurrency with `RowVersion`** — stale product edits surface as `ConcurrencyConflictException` rather than silently overwriting another user's change.
+- **Why not CQRS/MediatR** — the domain is small and the team is one person; the added indirection would not pay for itself. The current layering leaves room to introduce it if the read/write paths diverge.
 
 ## Notes
 

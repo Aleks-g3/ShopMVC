@@ -24,7 +24,7 @@ public class ProductController : Controller
 
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Create([Bind("Name,Description,Category,Price,AvailableQuantity")]CreateUpdateProductFormDTO createUpdateProductFormDto)
+    public async Task<IActionResult> Create([Bind("Name,Description,Category,Price,AvailableQuantity,ImageUrl")]CreateUpdateProductFormDTO createUpdateProductFormDto)
     {
         if (!ModelState.IsValid)
             return RenderCreateUpdateView("Create", createUpdateProductFormDto);
@@ -63,7 +63,7 @@ public class ProductController : Controller
     [HttpPost("product/edit/{productId}")]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Edit(long productId,
-        [Bind("Name,Description,Category,Price,AvailableQuantity,RowVersion")] CreateUpdateProductFormDTO createUpdateProductFormDto)
+        [Bind("Name,Description,Category,Price,AvailableQuantity,ImageUrl,RowVersion")] CreateUpdateProductFormDTO createUpdateProductFormDto)
     {
         if (!ModelState.IsValid)
             return RenderCreateUpdateView("Edit", createUpdateProductFormDto, productId);

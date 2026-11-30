@@ -28,4 +28,16 @@ jobs:
         run: dotnet build ShopMVC.sln --no-restore -c Release
 
       - name: Test
-        run: dotnet test ShopMVC.Tests/ShopMVC.Tests.csproj --no-build -c Release
+        run: >-
+          dotnet test ShopMVC.Tests/ShopMVC.Tests.csproj
+          --no-build -c Release
+          --collect:"XPlat Code Coverage"
+          --results-directory TestResults
+
+      - name: Upload coverage
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: coverage
+          path: TestResults/**/coverage.cobertura.xml
+          if-no-files-found: ignore
