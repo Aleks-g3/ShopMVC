@@ -88,10 +88,20 @@ public class Product : UpdatableEntity
     private static bool IsSupportedImageUrl(string imageUrl)
     {
         if (Uri.TryCreate(imageUrl, UriKind.Absolute, out var uri))
-            return uri.Scheme == Uri.UriSchemeHttp || uri.Scheme == Uri.UriSchemeHttps;
+        {
+            // On Unix a root-relative web path ("/images/x.jpg") parses as an
+            // absolute file URI; treat it as the relative path it is.
+            if (uri.IsFile)
+                return IsRootRelativePath(imageUrl);
 
-        return Uri.TryCreate(imageUrl, UriKind.Relative, out _);
+            return uri.Scheme == Uri.UriSchemeHttp || uri.Scheme == Uri.UriSchemeHttps;
+        }
+
+        return IsRootRelativePath(imageUrl) || Uri.TryCreate(imageUrl, UriKind.Relative, out _);
     }
+
+    private static bool IsRootRelativePath(string imageUrl) =>
+        imageUrl.StartsWith('/') && !imageUrl.StartsWith("//", StringComparison.Ordinal);
 
     private static string? NormalizeImageUrl(string? imageUrl) =>
         string.IsNullOrWhiteSpace(imageUrl) ? null : imageUrl.Trim();
