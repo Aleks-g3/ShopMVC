@@ -78,6 +78,7 @@ public class ProductTests
     [InlineData("https://example.com/product.jpg")]
     [InlineData("http://example.com/product.jpg")]
     [InlineData("/images/product.jpg")]
+    [InlineData("images/product.jpg")]
     public void Constructor_WithSupportedImageUrl_SetsImageUrl(string imageUrl)
     {
         var product = new Product("Name", "Description", Category.Clothes, 10m, 1, imageUrl);
@@ -88,6 +89,7 @@ public class ProductTests
     [Theory]
     [InlineData("javascript:alert(1)")]
     [InlineData("ftp://example.com/product.jpg")]
+    [InlineData("file:///etc/passwd")]
     public void Constructor_WithUnsupportedImageUrl_Throws(string imageUrl)
     {
         Assert.Throws<ArgumentException>(() =>
